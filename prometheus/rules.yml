@@ -1,0 +1,38 @@
+groups:
+  - name: lab.rules
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(lab_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(lab_http_requests_total[5m])), 1)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          team: lab
+        annotations:
+          summary: "Высокая доля 5xx ошибок"
+          description: "Доля 5xx ответов выше 5% за последние 5 минут."
+
+      - alert: HighRequestLatency
+        expr: |
+          histogram_quantile(0.95, sum(rate(lab_http_request_duration_seconds_bucket[5m])) by (le)) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          team: lab
+        annotations:
+          summary: "Высокая задержка HTTP"
+          description: "95-й перцентиль времени ответа выше 0.5 секунды."
+
+      - alert: RabbitMQQueueBacklogHigh
+        expr: lab_rabbitmq_queue_messages > 10
+        for: 3m
+        labels:
+          severity: critical
+          team: lab
+        annotations:
+          summary: "В очереди RabbitMQ много сообщений"
+          description: "Значение метрики queue depth выше 10 сообщений."
